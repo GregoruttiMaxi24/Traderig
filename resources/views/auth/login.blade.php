@@ -22,7 +22,6 @@
 
                             <button type="submit" class="btn btn-primary w-100">Ingresar</button>
                         </form>
-
                         <p class="mt-4 mb-0 text-body-secondary">
                             ¿Todavía no tenés cuenta? <a href="{{ route('register') }}">Crear cuenta</a>
                         </p>

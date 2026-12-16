@@ -3,7 +3,7 @@
 @section('content')
     <div class="container py-4">
         <div class="admin-layout">
-            <aside class="admin-sidebar" aria-label="Menú de administración">
+            <div class="admin-sidebar" aria-label="Menú de administración">
                 <p class="admin-sidebar-title">Consola administrativa</p>
 
                 <nav class="admin-menu">
@@ -15,8 +15,12 @@
                        @class(['admin-link', 'active' => request()->routeIs('admin.users.*')])>
                         Usuarios
                     </a>
+                    <a href="{{ route('admin.listings.index') }}"
+                       @class(['admin-link', 'active' => request()->routeIs('admin.listings.*')])>
+                        Publicaciones
+                    </a>
                 </nav>
-            </aside>
+            </div>
 
             <section class="admin-content">
                 @yield('admin_content')

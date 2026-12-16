@@ -15,6 +15,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AdminListingController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -104,6 +105,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/usuarios/{user}/bloqueo', [AdminUserController::class, 'toggleBlock'])
             ->whereNumber('user')
             ->name('admin.users.block');
+        
+        Route::get('/publicaciones', [AdminListingController::class, 'index'])
+            ->name('admin.listings.index');    
     });
 
 });

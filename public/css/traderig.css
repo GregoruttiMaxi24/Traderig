@@ -1916,3 +1916,66 @@ a.tr-home-category:hover {
         width: 100%;
     }
 }
+
+
+/* ---------- Panel de administración ------- */
+.admin-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.admin-sidebar {
+    background: var(--tr-glass);
+    border: 1px solid var(--tr-glass-border);
+    border-radius: 1rem;
+    padding: 1rem;
+}
+
+.admin-sidebar-title {
+    font-family: var(--tr-font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tr-teal);
+    margin-bottom: 1rem;
+}
+
+.admin-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.admin-link {
+    display: block;
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.6rem;
+    color: var(--tr-text);
+    text-decoration: none;
+}
+
+.admin-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-link.active {
+    background: rgba(150, 255, 243, 0.12);
+    color: var(--tr-cyan);
+}
+
+.admin-content {
+    min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+    .admin-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-menu {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+}

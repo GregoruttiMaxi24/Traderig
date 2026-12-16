@@ -8,6 +8,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\TradeOffer;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class TradeOfferController extends Controller
 {
@@ -162,5 +163,181 @@ class TradeOfferController extends Controller
 
         return redirect()->route('chats.show', $conversation)
             ->with('success', 'Enviaste tu propuesta de intercambio.');
+    }
+
+
+    /**
+    * El dueño de la publicación rechaza una propuesta pendiente.
+    */
+    public function reject(Request $request, TradeOffer $tradeOffer)
+    {
+        if ($tradeOffer->listing->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        if (! $tradeOffer->isPending()) {
+            return redirect()->route('chats.show', $this->conversationOf($tradeOffer))
+                ->with('error', 'Esta propuesta ya fue respondida.');
+        }
+
+        $tradeOffer->status = TradeOffer::STATUS_REJECTED;
+        $tradeOffer->responded_at = now();
+        $tradeOffer->save();
+
+        return redirect()->route('chats.show', $this->conversationOf($tradeOffer))
+            ->with('success', 'Rechazaste la propuesta de intercambio.');
+    }
+
+    /**
+    * Quien envió la propuesta la cancela mientras sigue pendiente.
+    */
+    public function cancel(Request $request, TradeOffer $tradeOffer)
+    {
+        if ($tradeOffer->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        if (! $tradeOffer->isPending()) {
+            return redirect()->route('chats.show', $this->conversationOf($tradeOffer))
+                ->with('error', 'Esta propuesta ya fue respondida.');
+        }
+
+        $tradeOffer->status = TradeOffer::STATUS_CANCELLED;
+        $tradeOffer->save();
+
+        return redirect()->route('chats.show', $this->conversationOf($tradeOffer))
+            ->with('success', 'Cancelaste tu propuesta de intercambio.');
+    }
+
+        /**
+     * Muestra la página de confirmación antes de aceptar una propuesta.
+     */
+    public function confirmAccept(Request $request, TradeOffer $tradeOffer)
+    {
+        if ($tradeOffer->listing->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        if (! $tradeOffer->isPending()) {
+            return redirect()->route('chats.show', $this->conversationOf($tradeOffer))
+                ->with('error', 'Esta propuesta ya fue respondida.');
+        }
+
+        // Ids de las publicaciones que se van a cerrar.
+        $listingIds = [$tradeOffer->listing_id];
+
+        if ($tradeOffer->offered_listing_id !== null) {
+            $listingIds[] = $tradeOffer->offered_listing_id;
+        }
+
+        // Cuántas otras propuestas pendientes se resuelven solas al aceptar esta.
+        $othersCount = 0;
+
+        foreach ($listingIds as $id) {
+            $othersCount += TradeOffer::where('status', TradeOffer::STATUS_PENDING)
+                ->where('id', '!=', $tradeOffer->id)
+                ->where('listing_id', $id)
+                ->count();
+
+            $othersCount += TradeOffer::where('status', TradeOffer::STATUS_PENDING)
+                ->where('id', '!=', $tradeOffer->id)
+                ->where('offered_listing_id', $id)
+                ->count();
+        }
+
+        return view('trade-offers.accept', [
+            'offer' => $tradeOffer,
+            'conversation' => $this->conversationOf($tradeOffer),
+            'othersCount' => $othersCount,
+        ]);
+    }
+
+    /**
+     * El dueño acepta la propuesta: en la misma transacción cierra las publicaciones,
+     * termina las otras propuestas pendientes y avisa en el chat.
+     */
+    public function accept(Request $request, TradeOffer $tradeOffer)
+    {
+        $user = $request->user();
+
+        if ($tradeOffer->listing->user_id !== $user->id) {
+            abort(403);
+        }
+
+        $conversation = $this->conversationOf($tradeOffer);
+
+        if (! $tradeOffer->isPending()) {
+            return redirect()->route('chats.show', $conversation)
+                ->with('error', 'Esta propuesta ya fue respondida.');
+        }
+
+        $listings = [$tradeOffer->listing]; //las publicaciones que quedan cerradas. 
+
+        if ($tradeOffer->offeredListing !== null) {
+            $listings[] = $tradeOffer->offeredListing;
+        }
+
+        foreach ($listings as $listing) {
+            if ($listing->status !== 'active') {
+                return redirect()->route('chats.show', $conversation)
+                    ->with('error', 'Una de las publicaciones ya no está activa: no se puede aceptar la propuesta.');
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($tradeOffer, $listings, $conversation, $user) {
+                $tradeOffer->status = TradeOffer::STATUS_ACCEPTED;
+                $tradeOffer->responded_at = now();
+                $tradeOffer->save();
+
+                foreach ($listings as $listing) {
+                //Todas las propuestas pendientes que pedían a esta publicación se rechazan
+                    $received = TradeOffer::where('listing_id', $listing->id)
+                        ->where('status', TradeOffer::STATUS_PENDING)
+                        ->get();
+
+                    foreach ($received as $other) {
+                        $other->status = TradeOffer::STATUS_REJECTED;
+                        $other->responded_at = now();
+                        $other->save();
+                    }
+
+                    //propuestas pendientes que la ofrecían se cancelan.
+                    $offering = TradeOffer::where('offered_listing_id', $listing->id)
+                        ->where('status', TradeOffer::STATUS_PENDING)
+                        ->get();
+
+                    foreach ($offering as $other) {
+                        $other->status = TradeOffer::STATUS_CANCELLED;
+                        $other->save();
+                    }
+
+                    $listing->status = 'closed';
+                    $listing->save();
+                }
+
+                Message::create([
+                    'conversation_id' => $conversation->id,
+                    'sender_id' => $user->id,
+                    'message' => 'Acepté tu propuesta de intercambio. ¡Coordinemos el cambio por acá!',
+                ]);
+            });
+        } catch (Throwable $th) {
+            return redirect()->route('chats.show', $conversation)
+                ->with('error', 'Error. No se pudo aceptar la propuesta.');
+        }
+
+        return redirect()->route('chats.show', $conversation)
+            ->with('success', 'Aceptaste la propuesta de intercambio.');
+    }
+
+    /**
+    * Se encarga de buscar la conversación que se abrió junto con la propuesta
+    */
+    private function conversationOf(TradeOffer $tradeOffer)
+    {
+        return Conversation::where('listing_id', $tradeOffer->listing_id)
+            ->where('buyer_id', $tradeOffer->user_id)
+            ->first();
     }
 }

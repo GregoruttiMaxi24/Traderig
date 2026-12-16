@@ -7,7 +7,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-9 col-xl-8">
 
-                <a href="{{ route('listings.mine') }}" class="tr-listing-form__back">← Volver a mis publicaciones</a>
+                <a href="{{ route($backRoute) }}" class="tr-listing-form__back">← Volver</a>
 
                 <header class="tr-listing-form__header">
 
@@ -53,7 +53,7 @@
 
                     @csrf
 
-                    <a href="{{ route('listings.mine') }}" class="btn btn-primary">Cancelar</a>
+                    <a href="{{ route($backRoute) }}" class="btn btn-primary">Cancelar</a>
                     <button type="submit" class="btn btn-danger-tr">Eliminar publicación</button>
                 </form>
 

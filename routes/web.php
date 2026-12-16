@@ -14,6 +14,8 @@ use App\Http\Controllers\UserProfileController;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AdminListingController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -57,7 +59,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->whereNumber('listing')
         ->name('listings.update');
 
-// ELIMINAR
+    // ELIMINAR
     Route::get('/publicaciones/{listing}/eliminar', [ListingController::class, 'delete'])
         ->whereNumber('listing')
         ->name('listings.delete');
@@ -69,33 +71,43 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::post('/subastas/{auction}/pujas', [BidController::class, 'store'])
         ->whereNumber('auction')->name('auctions.bids.store');
 
- // ----Chat privado -------------
-Route::get('/chats', [ChatController::class, 'index'])->name('chats.index');     
+    // ----Chat privado -------------
+    Route::get('/chats', [ChatController::class, 'index'])->name('chats.index');
 
-Route::get('/chats/{conversation}', [ChatController::class, 'show'])
+    Route::get('/chats/{conversation}', [ChatController::class, 'show'])
         ->whereNumber('conversation')
         ->name('chats.show');
 
-Route::get('/chats/{conversation}/mensajes', [ChatController::class, 'messages'])
+    Route::get('/chats/{conversation}/mensajes', [ChatController::class, 'messages'])
         ->whereNumber('conversation')
-        ->name('chats.messages');   
-    
-Route::post('/chats/{conversation}/mensajes', [ChatController::class, 'send'])
+        ->name('chats.messages');
+
+    Route::post('/chats/{conversation}/mensajes', [ChatController::class, 'send'])
         ->whereNumber('conversation')
-        ->name('chats.send');        
+        ->name('chats.send');
 
 
-// -- intercambios ---
-Route::get('/publicaciones/{listing}/intercambio', [TradeOfferController::class, 'create'])
-    ->whereNumber('listing')
-    ->name('trade-offers.create');    
+    // -- intercambios ---
+    Route::get('/publicaciones/{listing}/intercambio', [TradeOfferController::class, 'create'])
+        ->whereNumber('listing')
+        ->name('trade-offers.create');
 
- Route::post('/publicaciones/{listing}/intercambio', [TradeOfferController::class, 'store'])
-    ->whereNumber('listing')
-    ->name('trade-offers.store');   
+    Route::post('/publicaciones/{listing}/intercambio', [TradeOfferController::class, 'store'])
+        ->whereNumber('listing')
+        ->name('trade-offers.store');
 
     // Solo administradores
     Route::middleware(EnsureUserIsAdmin::class)->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('admin.index');
+
+        Route::get('/usuarios', [AdminUserController::class, 'index'])->name('admin.users.index');
+        
+        Route::post('/usuarios/{user}/bloqueo', [AdminUserController::class, 'toggleBlock'])
+            ->whereNumber('user')
+            ->name('admin.users.block');
+        
+        Route::get('/publicaciones', [AdminListingController::class, 'index'])
+            ->name('admin.listings.index');    
     });
+
 });

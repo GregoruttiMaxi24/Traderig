@@ -9,9 +9,9 @@ export async function getMessages(url) { //url es la dirección de los mensajes 
         headers: { Accept: 'application/json' },
     });
 
-        if (!response.ok) {
-            throw new Error('No se pudieron leer los mensajes');
-        }
+    if (!response.ok) {
+        throw new Error('No se pudieron leer los mensajes');
+    }
 
     return response.json();
 }
@@ -43,4 +43,36 @@ export async function sendMessage(url, message) { //mensage: es el texto que esc
     }
 
     return data;
+}
+
+
+/**
+ * Pide a Laravel la lista de conversaciones del usuario.
+ *
+ */
+export async function getConversations(url) {
+    const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+        throw new Error('No se pudieron leer las conversaciones');
+    }
+
+    return response.json();
+}
+
+/**
+ * Pide a Laravel la propuesta de intercambio de una conversación
+ */
+export async function getOffer(url) {
+    const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+        throw new Error('No se pudo leer la propuesta');
+    }
+
+    return response.json();
 }

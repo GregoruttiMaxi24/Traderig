@@ -67,25 +67,28 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->whereNumber('listing')
         ->name('listings.destroy');
 
-    // -- pujas en subastas ---
-    Route::post('/subastas/{auction}/pujas', [BidController::class, 'store'])
-        ->whereNumber('auction')->name('auctions.bids.store');
+  // ---- Chat privado -------------
+Route::get('/chats', [ChatController::class, 'index'])
+    ->name('chats.index');
 
-    // ----Chat privado -------------
-    Route::get('/chats', [ChatController::class, 'index'])->name('chats.index');
+Route::get('/chats/lista', [ChatController::class, 'list'])
+    ->name('chats.list');
 
-    Route::get('/chats/{conversation}', [ChatController::class, 'show'])
-        ->whereNumber('conversation')
-        ->name('chats.show');
+Route::get('/chats/{conversation}', [ChatController::class, 'show'])
+    ->whereNumber('conversation')
+    ->name('chats.show');
 
-    Route::get('/chats/{conversation}/mensajes', [ChatController::class, 'messages'])
-        ->whereNumber('conversation')
-        ->name('chats.messages');
+Route::get('/chats/{conversation}/mensajes', [ChatController::class, 'messages'])
+    ->whereNumber('conversation')
+    ->name('chats.messages');
 
-    Route::post('/chats/{conversation}/mensajes', [ChatController::class, 'send'])
-        ->whereNumber('conversation')
-        ->name('chats.send');
+Route::get('/chats/{conversation}/propuesta', [ChatController::class, 'offer'])
+    ->whereNumber('conversation')
+    ->name('chats.offer');
 
+Route::post('/chats/{conversation}/mensajes', [ChatController::class, 'send'])
+    ->whereNumber('conversation')
+    ->name('chats.send');
 
     // -- intercambios ---
     Route::get('/publicaciones/{listing}/intercambio', [TradeOfferController::class, 'create'])

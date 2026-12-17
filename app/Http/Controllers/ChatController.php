@@ -10,17 +10,28 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Models\TradeOffer;
+use App\Support\Money;
 
 
 class ChatController extends Controller
 {
 
     /**
-     * Lista las conversaciones del usuario, ya sea como comprador o como vendedor.
-     * las conversaciones que tuvieron actividad más reciente aparecen primero.
-     * 
+     * Muestra la pantalla de chats. La lista de conversaciones la carga Vue
+     * desde la ruta chats.list, sin ninguna conversación seleccionada.
      */
     public function index(Request $request): View
+    {
+        $initialId = null;
+
+        return view('chats.index', compact('initialId'));
+    }
+
+    /**
+     * Devuelve en JSON las conversaciones del usuario, la más reciente primero.
+     * Sirve para que el panel de Vue arme la lista de la izquierda.
+     */
+    public function list(Request $request): JsonResponse
     {
         $user = $request->user();
 
@@ -29,34 +40,42 @@ class ChatController extends Controller
                 $query->where('buyer_id', $user->id)
                     ->orWhere('seller_id', $user->id);
             })
-
             ->with(['listing', 'buyer', 'seller'])
             ->latest('updated_at')
             ->get();
 
-        return view('chats.index', compact('conversations'));
+        $items = [];
+
+        foreach ($conversations as $conversation) {
+            $other = $conversation->otherParticipant($user);
+
+            $items[] = [
+                'id' => $conversation->id,
+                'other_name' => $other->name,
+                'listing_title' => $conversation->listing->title,
+                'updated_at' => $conversation->updated_at->toIso8601String(),
+                'messages_url' => route('chats.messages', $conversation),
+                'send_url' => route('chats.send', $conversation),
+                'offer_url' => route('chats.offer', $conversation),
+            ];
+        }
+
+        return response()->json(['conversations' => $items]);
     }
 
 
     /**
-     * Sirve para mostrar un chat. Solo puede verlo el comprador o el vendedor.
-     * 
+     * Muestra la pantalla de chats con una conversación abierta.
+     * Solo puede verla el comprador o el vendedor.
      */
     public function show(Request $request, Conversation $conversation): View
     {
         $this->authorizeParticipant($request, $conversation);
 
-        $conversation->load(['listing', 'buyer', 'seller']);
-        
-        $offer = TradeOffer::with('offeredListing') // La propuesta más reciente de quien compra sobre esta publicación
-            ->where('listing_id', $conversation->listing_id)
-            ->where('user_id', $conversation->buyer_id)
-            ->latest()
-            ->first();
+        $initialId = $conversation->id;
 
-        return view('chats.show', compact('conversation', 'offer'));
+        return view('chats.index', compact('initialId'));
     }
-
 
 
     /**
@@ -80,6 +99,73 @@ class ChatController extends Controller
         return response()->json(['messages' => $messages]);
     }
 
+    /**
+     * Devuelve en JSON la propuesta de intercambio más reciente de la conversación
+     * (o null si no hay) con lo que el usuario puede hacer sobre esa proupuesta. 
+     */
+    public function offer(Request $request, Conversation $conversation): JsonResponse
+    {
+        $this->authorizeParticipant($request, $conversation);
+
+        $user = $request->user();
+
+        $offer = TradeOffer::with('offeredListing')
+            ->where('listing_id', $conversation->listing_id)
+            ->where('user_id', $conversation->buyer_id)
+            ->latest()
+            ->first();
+
+        if ($offer === null) {
+            return response()->json(['offer' => null]);
+        }
+
+        $conversation->load(['buyer', 'seller']);
+
+        $offeredTitle = null;
+        $offeredUrl = null;
+
+        if ($offer->offeredListing !== null) {
+            $offeredTitle = $offer->offeredListing->title;
+            $offeredUrl = route('listings.show', $offer->offeredListing);
+        }
+
+        $cashLabel = null;
+        $cashPayer = null;
+
+        if ($offer->cash_amount > 0) {
+            $cashLabel = Money::format($offer->cash_amount);
+
+            if ($offer->cash_direction === 'offerer_pays') {
+                $cashPayer = $conversation->buyer->name;
+            } else {
+                $cashPayer = $conversation->seller->name;
+            }
+        }
+
+        $isSeller = $conversation->seller_id === $user->id;
+        $isOfferer = $offer->user_id === $user->id;
+        $isPending = $offer->isPending();
+
+        return response()->json([
+            'offer' => [
+                'id' => $offer->id,
+                'status' => $offer->status,
+                'status_label' => TradeOffer::STATUSES[$offer->status],
+                'offered_title' => $offeredTitle,
+                'offered_url' => $offeredUrl,
+                'cash_label' => $cashLabel,
+                'cash_payer' => $cashPayer,
+                'message' => $offer->message,
+                'created_at_label' => $offer->created_at->format('d/m/Y'),
+                'can_accept' => $isPending && $isSeller,
+                'can_reject' => $isPending && $isSeller,
+                'can_cancel' => $isPending && $isOfferer,
+                'accept_url' => route('trade-offers.confirm', $offer),
+                'reject_url' => route('trade-offers.reject', $offer),
+                'cancel_url' => route('trade-offers.cancel', $offer),
+            ],
+        ]);
+    }
 
     /**
      * Sirve para guardar un mensaje nuevo escrito por el usuario y lo devuelve en JSON

@@ -51,13 +51,13 @@ async function send(text) {
     await loadMessages();
 }
 
-//Pide los mensajes enseguida. Los repite cada 5 segundos.
+//Pide los mensajes enseguida. Los repite cada 5 segundos. (<--CAMBIAR)
 usePolling(loadMessages, 5000);
 
 </script>
 
 <template>
-    <div>
+    <div class="tr-chat-box">
         <p v-if="error" class="text-danger mb-3" role="alert">
             No se pudo actualizar el chat. Vuelve a intentarlo solo.
         </p>

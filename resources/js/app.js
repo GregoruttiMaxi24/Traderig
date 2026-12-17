@@ -1,6 +1,6 @@
 import { createApp } from 'vue';
 import AuctionPanel from './components/auction/AuctionPanel.vue';
-import ChatBox from './components/chat/ChatBox.vue';
+import ChatApp from './components/chat/ChatApp.vue';
 
 // el panel de de la subasta que solo se monta en la página que tiene el contenedor
 const auctionPanel = document.getElementById('auction-panel');
@@ -18,14 +18,20 @@ if (auctionPanel) {
     }).mount(auctionPanel);
 }
 
-//----chat ----------------------------------------------
-const chatBox = document.getElementById('chat-box');
+//---- chat ----------------------------------------------
+const chatApp = document.getElementById('chat-app');
 
-if (chatBox) {
-    createApp(ChatBox, {
-        messagesUrl: chatBox.dataset.messagesUrl,
-        sendUrl: chatBox.dataset.sendUrl,
-    }).mount(chatBox);
+if (chatApp) {
+    let initialId = null;
+
+    if (chatApp.dataset.initialId !== '') {
+        initialId = Number(chatApp.dataset.initialId);
+    }
+
+    createApp(ChatApp, {
+        listUrl: chatApp.dataset.listUrl,
+        initialId: initialId,
+    }).mount(chatApp);
 }
 // --- chat -----
 

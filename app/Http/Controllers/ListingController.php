@@ -180,10 +180,7 @@ class ListingController extends Controller
  
     public function edit(Request $request, Listing $listing)
     {
-        if ($listing->user_id !== $request->user()->id) {
-            abort(403);
-        }
-
+        $this->authorizeOwnerOrAdmin($request, $listing);
         $specifications = $listing->specifications; // Si la publicación no tiene especificaciones cargadas se muestra una fila vacía
 
         if ($specifications === null || $specifications === []) {
@@ -214,9 +211,7 @@ class ListingController extends Controller
      */
     public function update(Request $request, Listing $listing)
     {
-        if ($listing->user_id !== $request->user()->id) {
-            abort(403);
-        }
+        $this->authorizeOwnerOrAdmin($request, $listing);
 
         $rules = [
             'title' => ['required', 'min:3', 'max:150'],
@@ -367,29 +362,27 @@ class ListingController extends Controller
 
 
 
-/**
-* Mostrar la página de confirmación para eliminar una publicación propia.
-*/
-    public function delete(Request $request, Listing $listing)
-    {
-        if ($listing->user_id !== $request->user()->id) {
-            abort(403);
+        /**
+        * Mostrar la página de confirmación para eliminar una publicación propia.
+        */
+        public function delete(Request $request, Listing $listing)
+        {
+            $this->authorizeOwnerOrAdmin($request, $listing);
+
+            $bidsCount = 0; //los datos que se pierden al eliminar se muestran en la confirmación
+
+            if ($listing->auction !== null) {
+                $bidsCount = $listing->auction->bids()->count();
+            }
+
+            return view('listings.delete', [
+                'listing' => $listing,
+                'bidsCount' => $bidsCount,
+                'offersCount' => $listing->tradeOffers()->count(),
+                'chatsCount' => Conversation::where('listing_id', $listing->id)->count(),
+                'backRoute' => $this->backRoute($request, $listing),
+            ]);
         }
-
-        
-        $bidsCount = 0; //Los datos que se pierden al eliminar se muestran en la confirmación
-
-        if ($listing->auction !== null) {
-            $bidsCount = $listing->auction->bids()->count();
-        }
-
-        return view('listings.delete', [
-            'listing' => $listing,
-            'bidsCount' => $bidsCount,
-            'offersCount' => $listing->tradeOffers()->count(),
-            'chatsCount' => Conversation::where('listing_id', $listing->id)->count(),
-        ]);
-    }
 
         /**
          * El usuario elimina su publicación.
@@ -400,12 +393,11 @@ class ListingController extends Controller
          */
         public function destroy(Request $request, Listing $listing)
         {
-            if ($listing->user_id !== $request->user()->id) {
-                abort(403);
-            }
+            $this->authorizeOwnerOrAdmin($request, $listing);
 
-           
-            $paths = [];  // Ruta de las fotos guardadas antes de borrar los registros
+            $backRoute = $this->backRoute($request, $listing);
+
+            $paths = [];  // la ruta de las fotos guardadas antes de borrar los registros
 
             foreach ($listing->photos as $photo) {
                 $paths[] = $photo->path;
@@ -429,11 +421,36 @@ class ListingController extends Controller
                     }
                 }
 
-                return redirect()->route('listings.mine')
+                return redirect()->route($backRoute)
                     ->with('success', 'La publicación ' . $listing->title . ' se eliminó con éxito.');
             } catch (Throwable $th) {
-                return redirect()->route('listings.mine')
+                return redirect()->route($backRoute)
                     ->with('error', 'Error. La publicación no se pudo eliminar.');
             }
+        }
+
+        /**
+        * Corta con error 403 si el usuario no es el dueño de la publicación ni administrador.
+        */
+        private function authorizeOwnerOrAdmin(Request $request, Listing $listing)
+        {
+            $user = $request->user();
+
+            abort_unless($listing->user_id === $user->id || $user->isAdmin(), 403);
+        }
+
+        /**
+         * Devuelve el nombre de la ruta a la que se vuelve después de eliminar o cancelar:
+         * el listado del administrador si la publicación es de otra persona, o "Mis publicaciones".
+         */
+        private function backRoute(Request $request, Listing $listing)
+        {
+            $user = $request->user();
+
+            if ($user->isAdmin() && $listing->user_id !== $user->id) {
+                return 'admin.listings.index';
+            }
+
+            return 'listings.mine';
         }
 }

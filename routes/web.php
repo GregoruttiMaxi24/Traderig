@@ -96,6 +96,22 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->whereNumber('listing')
         ->name('trade-offers.store');
 
+    Route::post('/propuestas/{tradeOffer}/rechazar', [TradeOfferController::class, 'reject'])
+        ->whereNumber('tradeOffer')
+        ->name('trade-offers.reject');
+
+    Route::post('/propuestas/{tradeOffer}/cancelar', [TradeOfferController::class, 'cancel'])
+        ->whereNumber('tradeOffer')
+        ->name('trade-offers.cancel');    
+
+    Route::get('/propuestas/{tradeOffer}/aceptar', [TradeOfferController::class, 'confirmAccept'])
+    ->whereNumber('tradeOffer')
+    ->name('trade-offers.confirm');
+
+    Route::post('/propuestas/{tradeOffer}/aceptar', [TradeOfferController::class, 'accept'])
+    ->whereNumber('tradeOffer')
+    ->name('trade-offers.accept');    
+
     // Solo administradores
     Route::middleware(EnsureUserIsAdmin::class)->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('admin.index');

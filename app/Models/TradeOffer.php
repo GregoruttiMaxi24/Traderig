@@ -12,6 +12,14 @@ class TradeOffer extends Model
     public const STATUS_REJECTED = 'rejected';
     public const STATUS_CANCELLED = 'cancelled';
 
+      //el texto de cada estado para que se va a mostrat en pantalla
+    public const STATUSES = [
+        self::STATUS_PENDING => 'Pendiente',
+        self::STATUS_ACCEPTED => 'Aceptada',
+        self::STATUS_REJECTED => 'Rechazada',
+        self::STATUS_CANCELLED => 'Cancelada',
+    ];
+
     protected $fillable = [
         'listing_id',
         'user_id',

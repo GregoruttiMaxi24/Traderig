@@ -9,11 +9,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Models\TradeOffer;
 
 
 class ChatController extends Controller
 {
-    
+
     /**
      * Lista las conversaciones del usuario, ya sea como comprador o como vendedor.
      * las conversaciones que tuvieron actividad más reciente aparecen primero.
@@ -30,43 +31,49 @@ class ChatController extends Controller
             })
 
             ->with(['listing', 'buyer', 'seller'])
-           ->latest('updated_at')
-           ->get();
+            ->latest('updated_at')
+            ->get();
 
         return view('chats.index', compact('conversations'));
     }
 
 
-/**
- * Sirve para mostrar un chat. Solo puede verlo el comprador o el vendedor.
- * 
-*/
+    /**
+     * Sirve para mostrar un chat. Solo puede verlo el comprador o el vendedor.
+     * 
+     */
     public function show(Request $request, Conversation $conversation): View
     {
         $this->authorizeParticipant($request, $conversation);
 
         $conversation->load(['listing', 'buyer', 'seller']);
+        
+        $offer = TradeOffer::with('offeredListing') // La propuesta más reciente de quien compra sobre esta publicación
+            ->where('listing_id', $conversation->listing_id)
+            ->where('user_id', $conversation->buyer_id)
+            ->latest()
+            ->first();
 
-        return view('chats.show', compact('conversation'));
+        return view('chats.show', compact('conversation', 'offer'));
     }
 
 
 
-/**
- * 
- * Devuelve en JSON los mensajes de la conversación
- * sirve para que el panel de Vue los pida.
- * 
- */
+    /**
+     * 
+     * Devuelve en JSON los mensajes de la conversación
+     * sirve para que el panel de Vue los pida.
+     * 
+     */
     public function messages(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeParticipant($request, $conversation);
 
-                $conversation->load('messages.sender');
+        $conversation->load('messages.sender');
 
         $messages = [];
 
-        foreach ($conversation->messages as $message){   //transforma cada mensaje al formato que espera el front, aplicando el método formatMessage uno por uno.
+        foreach ($conversation->messages as $message) {   //transforma cada mensaje al formato que espera el front, aplicando el método formatMessage uno por uno.
             $messages[] = $this->formatMessage($message);
         }
 
@@ -75,8 +82,8 @@ class ChatController extends Controller
 
 
     /**
-    * Sirve para guardar un mensaje nuevo escrito por el usuario y lo devuelve en JSON
-    */
+     * Sirve para guardar un mensaje nuevo escrito por el usuario y lo devuelve en JSON
+     */
     public function send(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeParticipant($request, $conversation);
@@ -97,41 +104,40 @@ class ChatController extends Controller
         ]);
 
         //Se actualiza la fecha de la conversación para que suba en la lista de chats. 
-         $conversation->updated_at = now();
+        $conversation->updated_at = now();
         $conversation->save(); //para evitar ponerlo en el fillable. 
 
 
-         $message->load('sender');
+        $message->load('sender');
 
         return response()->json(['message' => $this->formatMessage($message)], 201);
-
     }
 
-    
+
     /**
      * Corta con error 403 si el usuario no es el comprador ni el vendedor de la conversación.
      */
-    private function authorizeParticipant(Request $request, Conversation $conversation): void{
+    private function authorizeParticipant(Request $request, Conversation $conversation): void
+    {
 
-            abort_unless($conversation->hasParticipant($request->user()), 403);
-        }
+        abort_unless($conversation->hasParticipant($request->user()), 403);
+    }
 
-    
+
     /**
      * 
      * Prepara los datos del mensaje para mostrarlos en pantalla
      * 
      */
-    private function formatMessage(Message $message): array{
+    private function formatMessage(Message $message): array
+    {
 
         return [
             'id' => $message->id,
             'sender_id' => $message->sender_id,
             'sender_name' => $message->sender->name,
-             'message' => $message->message,
-             'created_at' => $message->created_at->toIso8601String(), // Formatear la fecha
-       ];
-    
-    }  
-
+            'message' => $message->message,
+            'created_at' => $message->created_at->toIso8601String(), // Formatear la fecha
+        ];
+    }
 }

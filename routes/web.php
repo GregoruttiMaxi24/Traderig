@@ -66,6 +66,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::post('/publicaciones/{listing}/eliminar', [ListingController::class, 'destroy'])
         ->whereNumber('listing')
         ->name('listings.destroy');
+        
+        // -- pujas en subastas ---
+    Route::post('/subastas/{auction}/pujas', [BidController::class, 'store'])
+        ->whereNumber('auction')
+        ->name('auctions.bids.store');    
 
   // ---- Chat privado -------------
 Route::get('/chats', [ChatController::class, 'index'])

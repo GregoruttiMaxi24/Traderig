@@ -2130,6 +2130,8 @@ a.tr-home-category:hover {
 
     .tr-chat-back {
         display: inline-block;
+        flex: none;
+        white-space: nowrap;
     }
 }
 

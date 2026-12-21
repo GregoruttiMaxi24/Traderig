@@ -30,23 +30,25 @@ class AuctionController extends Controller
 
         return response()->json([
             'is_open' => $auction->isOpen(),
-              'is_closed' => $auction->status === 'closed',
-              'winner_name' => $auction->winner ? $auction->winner->name : null,
-              'winner_id' => $auction->winner_id,
+            'is_closed' => $auction->status === 'closed',
+            'winner_name' => $auction->winner ? $auction->winner->name : null,
+            'winner_id' => $auction->winner_id,
             'ends_at' => $auction->ends_at->toIso8601String(),
             'has_bids' => $auction->bids->isNotEmpty(),
             'bid_count' => $auction->bids->count(),
             'current_price' => $auction->current_price,
             'current_price_label' => Money::format($auction->current_price),
+            'min_increment' => $auction->min_increment,
+            'min_increment_label' => Money::format($auction->min_increment),
             'minimum_next_bid' => $minimum,
             'minimum_next_bid_label' => Money::format($minimum),
             'bids' => $auction->bids->map(fn ($bid) => [
-                'id' => $bid->id,
-                'user' => $bid->user->name,
-                'amount' => $bid->amount,
-                'amount_label' => Money::format($bid->amount),
-                'created_at_human' => $bid->created_at->diffForHumans(),
-            ])->values(),
+            'id' => $bid->id,
+            'user' => $bid->user->name,
+            'amount' => $bid->amount,
+            'amount_label' => Money::format($bid->amount),
+            'created_at_human' => $bid->created_at->diffForHumans(),
+            ]),
         ]);
     }
 }

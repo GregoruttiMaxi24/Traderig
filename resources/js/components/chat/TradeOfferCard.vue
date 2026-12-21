@@ -32,7 +32,7 @@ async function loadOffer() {
     }
 }
 
-//Pide la propuesta enseguida y la repite cada 5 segundos. (<--Cambiar a useLongPolling--)
+//Pide la propuesta enseguida y la repite cada 5 segundos. 
 usePolling(loadOffer, 5000);
 </script>
 
@@ -82,7 +82,7 @@ usePolling(loadOffer, 5000);
                 <li class="tr-meta mt-1">Enviada el {{ offer.created_at_label }}</li>
             </ul>
 
-            <div v-if="offer.can_accept || offer.can_reject || offer.can_cancel" class="d-flex gap-2 mt-3">
+            <div v-if="offer.can_accept || offer.can_reject || offer.can_cancel || offer.can_pay" class="d-flex gap-2 mt-3">
                 <a v-if="offer.can_accept" :href="offer.accept_url" class="btn btn-accent btn-sm">Aceptar</a>
 
                 <form v-if="offer.can_reject" method="POST" :action="offer.reject_url">
@@ -94,6 +94,8 @@ usePolling(loadOffer, 5000);
                     <input type="hidden" name="_token" :value="csrfToken">
                     <button type="submit" class="btn btn-outline-tr btn-sm">Cancelar propuesta</button>
                 </form>
+                
+                <button v-if="offer.can_pay" type="button" class="btn btn-accent btn-sm">Realizar pago</button>
             </div>
         </div>
     </div>

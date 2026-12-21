@@ -49,7 +49,7 @@ function closeConversation() {
 }
 
 
-usePolling(loadConversations, 5000); // cambiar a useLongPolling! <--
+usePolling(loadConversations, 5000); 
 </script>
 
 <template>

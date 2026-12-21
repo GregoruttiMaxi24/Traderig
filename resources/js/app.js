@@ -124,8 +124,14 @@ document.querySelectorAll('[data-listing-gallery]').forEach((gallery) => {
     const dialog = gallery.querySelector('[data-gallery-dialog]');
     const dialogImage = gallery.querySelector('[data-gallery-dialog-image]');
 
+    let activeIndex = 0;
+
     const showPhoto = (index) => {
-        const activeIndex = (index + images.length) % images.length;
+        if (!images.length) {
+            return;
+        }
+
+        activeIndex = (index + images.length) % images.length;
 
         images.forEach((image, imageIndex) => {
             image.hidden = imageIndex !== activeIndex;
@@ -146,8 +152,6 @@ document.querySelectorAll('[data-listing-gallery]').forEach((gallery) => {
             dialogImage.src = images[activeIndex].src;
             dialogImage.alt = images[activeIndex].alt;
         }
-
-        return activeIndex;
     };
 
     gallery.addEventListener('click', (event) => {
@@ -162,11 +166,11 @@ document.querySelectorAll('[data-listing-gallery]').forEach((gallery) => {
         if (control.hasAttribute('data-gallery-thumb')) {
             showPhoto(Number(control.dataset.photoIndex));
         } else if (control.hasAttribute('data-gallery-previous')) {
-            showPhoto(Array.from(images).findIndex((image) => !image.hidden) - 1);
+            showPhoto(activeIndex - 1);
         } else if (control.hasAttribute('data-gallery-next')) {
-            showPhoto(Array.from(images).findIndex((image) => !image.hidden) + 1);
+            showPhoto(activeIndex + 1);
         } else if (control.hasAttribute('data-gallery-open') && dialog?.showModal) {
-            showPhoto(Array.from(images).findIndex((image) => !image.hidden));
+            showPhoto(activeIndex);
             dialog.showModal();
         } else if (control.hasAttribute('data-gallery-close')) {
             dialog?.close();
@@ -178,4 +182,18 @@ document.querySelectorAll('[data-listing-gallery]').forEach((gallery) => {
             dialog.close();
         }
     });
+
+    dialog?.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            showPhoto(activeIndex - 1);
+        }
+
+        if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            showPhoto(activeIndex + 1);
+        }
+    });
+
+    showPhoto(0);
 });

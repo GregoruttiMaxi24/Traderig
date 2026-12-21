@@ -22,6 +22,9 @@ class User extends Authenticatable
         'password',
         'phone',
         'city',
+        'avatar_path',
+        'cover_path',
+        'bio',
     ];
 
     protected $hidden = [

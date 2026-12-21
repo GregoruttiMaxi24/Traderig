@@ -22,12 +22,36 @@ class ProfileController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
             'phone' => ['nullable', 'string', 'max:30'],
             'city' => ['nullable', 'string', 'max:100'],
+            'bio' => ['nullable', 'string', 'max:500'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
+            'cover' => ['nullable', 'image', 'max:5120'],
         ]);
 
-        $request->user()->update($data);
+        $user = $request->user();
+
+        unset($data['avatar'], $data['cover']);
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+            }
+
+            $data['avatar_path'] = $request->file('avatar')->store('profiles/avatars', 'public');
+        }
+
+        if ($request->hasFile('cover')) {
+            if ($user->cover_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->cover_path);
+            }
+
+            $data['cover_path'] = $request->file('cover')->store('profiles/covers', 'public');
+        }
+
+        $user->update($data);
 
         return redirect()->route('profile.edit')->with('success', 'Guardamos tus datos.');
     }
+
 
     public function updatePassword(Request $request): RedirectResponse
     {

@@ -26,6 +26,83 @@ class ListingController extends Controller
         ]);
     }
 
+    public function index(Request $request): View
+    {
+    $filters = $request->validate([
+        'q' => ['nullable', 'string', 'max:100'],
+        'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+        'category' => ['nullable', 'string', 'exists:categories,slug'],
+        'type' => ['nullable', Rule::in(array_keys(Listing::TYPES))],
+        'condition' => ['nullable', Rule::in(array_keys(Listing::CONDITIONS))],
+        'min_price' => ['nullable', 'integer', 'min:0'],
+        'max_price' => ['nullable', 'integer', 'min:0'],
+        'sort' => ['nullable', Rule::in(['recent', 'price_asc', 'price_desc'])],
+    ]);
+
+    $query = Listing::query()
+        ->active()
+        ->with(['user', 'category', 'mainPhoto']);
+
+    // Buscar por nombre, marca o descripción.
+    if (! empty($filters['q'])) {
+        $search = $filters['q'];
+
+        $query->where(function ($q) use ($search) {
+            $q->where('title', 'like', '%' . $search . '%')
+                ->orWhere('brand', 'like', '%' . $search . '%')
+                ->orWhere('description', 'like', '%' . $search . '%');
+        });
+    }
+
+    // Filtrar por categoría.
+    if (! empty($filters['category_id'])) {
+        $query->where('category_id', $filters['category_id']);
+    }
+    if (! empty($filters['category'])) {
+    $category = Category::where('slug', $filters['category'])->first();
+
+    $query->where('category_id', $category->id);
+    }
+    // Filtrar por tipo de publicación.
+    if (! empty($filters['type'])) {
+        $query->where('type', $filters['type']);
+    }
+
+    // Filtrar por estado del componente.
+    if (! empty($filters['condition'])) {
+        $query->where('condition', $filters['condition']);
+    }
+
+    // Filtrar por precio mínimo y máximo.
+    if (isset($filters['min_price'])) {
+        $query->where('price', '>=', $filters['min_price']);
+    }
+
+    if (isset($filters['max_price'])) {
+        $query->where('price', '<=', $filters['max_price']);
+    }
+
+    // Ordenar los resultados.
+    switch ($filters['sort'] ?? 'recent') {
+        case 'price_asc':
+            $query->orderBy('price', 'asc');
+            break;
+
+        case 'price_desc':
+            $query->orderBy('price', 'desc');
+            break;
+
+        default:
+            $query->latest();
+            break;
+    }
+
+    $listings = $query->paginate(12)->withQueryString();
+    $categories = Category::query()->orderBy('name')->get();
+
+    return view('listings.index', compact('listings', 'categories'));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([

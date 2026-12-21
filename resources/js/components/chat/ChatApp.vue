@@ -49,7 +49,7 @@ function closeConversation() {
 }
 
 
-usePolling(loadConversations, 5000); // cambiar a useLongPolling! <--
+usePolling(loadConversations, 5000); 
 </script>
 
 <template>
@@ -76,8 +76,8 @@ usePolling(loadConversations, 5000); // cambiar a useLongPolling! <--
 
             <template v-else>
                 <header class="tr-chat-header">
-                    <button type="button" class="btn btn-outline-tr btn-sm tr-chat-back" @click="closeConversation">
-                        ← Conversaciones
+                   <button type="button" class="btn btn-outline-tr btn-sm tr-chat-back" aria-label="Volver a las conversaciones" @click="closeConversation">
+                        Volver
                     </button>
 
                     <div>

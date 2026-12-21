@@ -42,8 +42,8 @@
             </p>
         </header>
 
-        <div class="row g-4 align-items-start">
-            <div class="col-lg-7">
+          <div class="tr-listing-grid">
+            <div class="tr-area-gallery">
                 <section class="tr-gallery" aria-label="Fotos de {{ $listing->title }}" data-listing-gallery>
                     @if ($photo)
                         <div class="tr-gallery__main">
@@ -66,7 +66,7 @@
                                     data-gallery-previous
                                     aria-label="Foto anterior"
                                 >
-                                    <span aria-hidden="true">‹</span>
+                                    <span aria-hidden="true"><</span>
                                 </button>
                                 <button
                                     type="button"
@@ -74,7 +74,7 @@
                                     data-gallery-next
                                     aria-label="Foto siguiente"
                                 >
-                                    <span aria-hidden="true">›</span>
+                                    <span aria-hidden="true">></span>
                                 </button>
                                 <span class="tr-gallery__counter" data-gallery-counter aria-live="polite">
                                     1 / {{ $galleryPhotos->count() }}
@@ -123,7 +123,9 @@
                         <p class="tr-gallery__empty">El vendedor todavía no agregó fotos.</p>
                     @endif
                 </section>
+            </div>
 
+            <div class="tr-area-details">
                 <section class="card tr-listing-detail__section tr-listing-detail__section--description">
                     <div class="card-body">
                         <h2 class="tr-listing-detail__section-title">Descripción del producto</h2>
@@ -139,66 +141,80 @@
 
                 <section class="card tr-listing-detail__section tr-listing-detail__section--specifications">
                     <div class="card-body">
-                        <h2 class="tr-listing-detail__section-title">Especificaciones</h2>
-                        <dl class="tr-listing-detail__specs">
-                            @if ($listing->brand)
+                        <h2 class="tr-listing-detail__section-title tr-dropdown-title">
+                            <button
+                                type="button"
+                                class="tr-dropdown-toggle"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#specifications-body"
+                                aria-expanded="false"
+                                aria-controls="specifications-body"
+                            >
+                                Especificaciones
+                               <span class="tr-dropdown-icon" aria-hidden="true"></span>
+                            </button>
+                        </h2>
+                        <div class="collapse tr-dropdown-body" id="specifications-body">
+                            <dl class="tr-listing-detail__specs">
+                                @if ($listing->brand)
+                                    <div class="tr-listing-detail__spec-row">
+                                        <dt>Marca</dt>
+                                        <dd>{{ $listing->brand }}</dd>
+                                    </div>
+                                @endif
+
+                                @forelse ($listing->specifications ?? [] as $specification)
+                                    <div class="tr-listing-detail__spec-row">
+                                        <dt>{{ $specification['name'] }}</dt>
+                                        <dd>{{ $specification['value'] }}</dd>
+                                    </div>
+                                @empty
+                                    <div class="tr-listing-detail__spec-row">
+                                        <dt>Especificaciones</dt>
+                                        <dd>El vendedor no agregó características técnicas.</dd>
+                                    </div>
+                                @endforelse
+
                                 <div class="tr-listing-detail__spec-row">
-                                    <dt>Marca</dt>
-                                    <dd>{{ $listing->brand }}</dd>
+                                    <dt>Categoría</dt>
+                                    <dd>{{ $listing->category->name }}</dd>
                                 </div>
-                            @endif
 
-                            @forelse ($listing->specifications ?? [] as $specification)
                                 <div class="tr-listing-detail__spec-row">
-                                    <dt>{{ $specification['name'] }}</dt>
-                                    <dd>{{ $specification['value'] }}</dd>
+                                    <dt>Estado</dt>
+                                    <dd>{{ $listing->condition_label }}</dd>
                                 </div>
-                            @empty
+
                                 <div class="tr-listing-detail__spec-row">
-                                    <dt>Especificaciones</dt>
-                                    <dd>El vendedor no agregó características técnicas.</dd>
+                                    <dt>Tipo de publicación</dt>
+                                    <dd>{{ $listing->type_label }}</dd>
                                 </div>
-                            @endforelse
 
-                            <div class="tr-listing-detail__spec-row">
-                                <dt>Categoría</dt>
-                                <dd>{{ $listing->category->name }}</dd>
-                            </div>
+                                @if ($listing->city)
+                                    <div class="tr-listing-detail__spec-row">
+                                        <dt>Ubicación</dt>
+                                        <dd>{{ $listing->city }}</dd>
+                                    </div>
+                                @endif
 
-                            <div class="tr-listing-detail__spec-row">
-                                <dt>Estado</dt>
-                                <dd>{{ $listing->condition_label }}</dd>
-                            </div>
-
-                            <div class="tr-listing-detail__spec-row">
-                                <dt>Tipo de publicación</dt>
-                                <dd>{{ $listing->type_label }}</dd>
-                            </div>
-
-                            @if ($listing->city)
                                 <div class="tr-listing-detail__spec-row">
-                                    <dt>Ubicación</dt>
-                                    <dd>{{ $listing->city }}</dd>
+                                    <dt>Intercambio</dt>
+                                    <dd>{{ $listing->accepts_trade ? 'Acepta propuestas' : 'No acepta' }}</dd>
                                 </div>
-                            @endif
 
-                            <div class="tr-listing-detail__spec-row">
-                                <dt>Intercambio</dt>
-                                <dd>{{ $listing->accepts_trade ? 'Acepta propuestas' : 'No acepta' }}</dd>
-                            </div>
-
-                            @if ($auction)
-                                <div class="tr-listing-detail__spec-row">
-                                    <dt>Finaliza</dt>
-                                    <dd>{{ $auction->ends_at->format('d/m/Y H:i') }}</dd>
-                                </div>
-                            @endif
-                        </dl>
+                                @if ($auction)
+                                    <div class="tr-listing-detail__spec-row">
+                                        <dt>Finaliza</dt>
+                                        <dd>{{ $auction->ends_at->format('d/m/Y H:i') }}</dd>
+                                    </div>
+                                @endif
+                            </dl>
+                        </div>
                     </div>
                 </section>
             </div>
 
-            <aside class="col-lg-5">
+            <div class="tr-area-panel">
                 @if ($auction)
                     <div
                         id="auction-panel"
@@ -272,7 +288,7 @@
                        
                     </div>
                 </section>
-            </aside>
+            </div>
         </div>
     </div>
 

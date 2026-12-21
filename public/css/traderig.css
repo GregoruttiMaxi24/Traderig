@@ -1396,6 +1396,40 @@ a.tr-home-category:hover {
     font-size: 0.8rem;
 }
 
+.tr-countdown-boxes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.tr-countdown-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.75rem 0.25rem;
+    background: #0a2036;
+    border-radius: 0.75rem;
+}
+
+.tr-countdown-box strong {
+    color: var(--tr-cyan);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.tr-countdown-box span {
+    color: var(--tr-text-muted);
+    font-size: 0.72rem;
+}
+
+.tr-countdown-close {
+    margin: 0.75rem 0 0;
+    color: var(--tr-text-muted);
+    font-size: 0.8rem;
+}
+
 .tr-auction-panel__form {
     margin-top: 1rem;
 }
@@ -1514,7 +1548,7 @@ a.tr-home-category:hover {
 }
 
 .tr-listing-detail__bid-history {
-    margin-top: 1.25rem;
+    margin-top: 0;
 }
 
 .tr-listing-detail__bid-history-heading {
@@ -1565,6 +1599,21 @@ a.tr-home-category:hover {
     margin: 0.5rem 0 0.85rem;
     color: var(--tr-text-muted);
     font-size: 0.75rem;
+}
+
+.tr-bid-quick {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.tr-bid-quick-button {
+    min-height: 44px;
+    padding: 0.5rem 0.25rem;
+    background: #0c2438;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .tr-auction-panel .input-group-text,
@@ -1701,6 +1750,45 @@ a.tr-home-category:hover {
     margin-top: 0.4rem;
     color: #ff9aab;
     font-size: 0.85rem;
+}
+
+.tr-listing-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+        "gallery"
+        "panel"
+        "details";
+    gap: 1.5rem;
+}
+
+.tr-area-gallery {
+    grid-area: gallery;
+    min-width: 0;
+}
+
+.tr-area-panel {
+    grid-area: panel;
+    min-width: 0;
+}
+
+.tr-area-details {
+    grid-area: details;
+    min-width: 0;
+}
+.tr-area-details > :first-child {
+    margin-top: 0;
+}
+
+@media (min-width: 992px) {
+    .tr-listing-grid {
+        grid-template-columns: 7fr 5fr;
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "gallery panel"
+            "details panel";
+        align-items: start;
+    }
 }
 
 .tr-upload {
@@ -2197,3 +2285,61 @@ a.tr-home-category:hover {
     }
 }
 
+/* ---- Dropdown en subastas - vista Mobile ---- */
+.tr-listing-detail .tr-dropdown-title {
+    margin-bottom: 0;
+}
+
+.tr-dropdown-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.tr-dropdown-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.tr-dropdown-icon::before {
+    content: "+";
+}
+
+.tr-dropdown-toggle[aria-expanded="true"] .tr-dropdown-icon::before {
+    content: "\2212";
+}
+
+.tr-dropdown-body {
+    padding-top: 1rem;
+}
+
+@media (min-width: 992px) {
+    .tr-listing-detail .tr-dropdown-title {
+        margin-bottom: 1rem;
+    }
+
+    .tr-dropdown-toggle {
+        min-height: 0;
+        pointer-events: none;
+    }
+
+    .tr-dropdown-icon {
+        display: none;
+    }
+
+    .tr-dropdown-body {
+        padding-top: 0;
+    }
+
+    .tr-dropdown-body.collapse:not(.show) {
+        display: block;
+    }
+}

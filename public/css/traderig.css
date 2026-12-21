@@ -2386,7 +2386,6 @@ a.tr-home-category:hover {
     }
 }
 
-<<<<<<< HEAD
 /* ---- Dropdown en subastas - vista Mobile ---- */
 .tr-listing-detail .tr-dropdown-title {
     margin-bottom: 0;
@@ -2444,8 +2443,7 @@ a.tr-home-category:hover {
     .tr-dropdown-body.collapse:not(.show) {
         display: block;
     }
-=======
-
+}
 /* ----------- Catálogo de publicaciones ----------- */
 
 .tr-catalog__header {
@@ -2946,5 +2944,4 @@ a.tr-home-category:hover {
 .profile-preview-placeholder i {
     font-size: 1.8rem;
     color: var(--tr-cyan);
->>>>>>> origin/main
 }

@@ -19,6 +19,8 @@ use App\Http\Controllers\AdminListingController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+Route::get('/productos', [ListingController::class, 'index'])
+    ->name('listings.index');
 // Detalle de publicación y página pública del vendedor.
 Route::get('/publicaciones/{listing}', [ListingController::class, 'show'])
     ->whereNumber('listing')->name('listings.show');

@@ -1,0 +1,11 @@
+Carrera: Diseño y Desarrollo Web
+Materia: Clientes Web Mobile
+Cuatrimestre: 4
+Año: 2026
+Turno: Noche
+Comisión: 4AV
+Apellido y nombre: Esteva, Lara - Gregorutti, Máximo - Ortiz, Alan
+Docente: Santiago Gallino
+Carácter de entrega: Final
+Credenciales
+Email: admin@traderig.test - Contraseña: password

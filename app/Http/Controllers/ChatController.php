@@ -145,6 +145,18 @@ class ChatController extends Controller
         $isSeller = $conversation->seller_id === $user->id;
         $isOfferer = $offer->user_id === $user->id;
         $isPending = $offer->isPending();
+    //Solo puede pagar quien debe la diferencia de dinero, y recién cuando la propuesta fue aceptada.
+        $canPay = false;
+
+        if ($offer->status === TradeOffer::STATUS_ACCEPTED && $offer->cash_amount > 0) {
+            if ($offer->cash_direction === 'offerer_pays') {
+                $payerId = $offer->user_id;
+            } else {
+                $payerId = $conversation->seller_id;
+            }
+
+            $canPay = $payerId === $user->id;
+        }
 
         return response()->json([
             'offer' => [
@@ -160,6 +172,7 @@ class ChatController extends Controller
                 'can_accept' => $isPending && $isSeller,
                 'can_reject' => $isPending && $isSeller,
                 'can_cancel' => $isPending && $isOfferer,
+                'can_pay' => $canPay,
                 'accept_url' => route('trade-offers.confirm', $offer),
                 'reject_url' => route('trade-offers.reject', $offer),
                 'cancel_url' => route('trade-offers.cancel', $offer),

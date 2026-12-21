@@ -51,7 +51,7 @@ async function send(text) {
     await loadMessages();
 }
 
-//Pide los mensajes enseguida. Los repite cada 5 segundos. (<--CAMBIAR)
+//Pide los mensajes enseguida. Los repite cada 5 segundos.
 usePolling(loadMessages, 5000);
 
 </script>

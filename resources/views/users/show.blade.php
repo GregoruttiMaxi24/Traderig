@@ -108,10 +108,13 @@
                     <div class="col-12">
                         <div class="tr-profile-empty">
                             <i class="bi bi-box-seam"></i>
-                            <h3>No hay publicaciones</h3>
-                            <p>
-                                No hay productos para mostrar con este filtro.
-                            </p>
+                @if ($filter)
+                        <h3>No hay resultados</h3>
+                            <p>Este vendedor no tiene publicaciones disponibles con el filtro seleccionado.</p>
+                @else
+                        <h3>Este vendedor todavía no publicó productos</h3>
+                            <p>Cuando tenga publicaciones activas, vas a poder encontrarlas en esta sección.</p>
+                @endif
                         </div>
                     </div>
                 @endforelse

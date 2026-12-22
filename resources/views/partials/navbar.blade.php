@@ -66,7 +66,7 @@
                     </div>
                 @else
                     <a class="nav-link px-2" href="{{ route('login') }}">Ingresar</a>
-                    <a class="btn btn-primary" href="{{ route('register') }}">Crear cuenta</a>
+                    <a class="btn btn-crear" href="{{ route('register') }}">Crear cuenta</a>
                 @endauth
             </div>
         </div>

@@ -104,16 +104,12 @@ class Auction extends Model
         $this->refresh();
     }
 
-     /**
-     * Calcula cuánto hay que ofertar como mínimo en la próxima puja.
-     * Si todavía no hay pujas es el precio inicial; si ya hay, es la puja actual más el incremento mínimo.
-     */
+    /**
+    * Calcula cuánto hay que sumar como mínimo, expresado como el precio al que llegaría la próxima puja.
+    * Cada puja se suma al precio actual, así que siempre es el precio actual más el aumento mínimo.
+    */
     public function minimumNextBid(): int
     {
-        if ($this->bids()->doesntExist()) {
-            return $this->starting_price;
-        }
-
         return $this->current_price + $this->min_increment;
     }
 }

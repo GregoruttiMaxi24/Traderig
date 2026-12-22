@@ -60,13 +60,13 @@ async function loadState() {
 }
 
 //se encarga de enviar la puja; muestra el error o el aviso de éxito y refresca el estado.
-async function sendBid(amount) {
+async function sendBid(increment) {
     sending.value = true;
     bidError.value = '';
     bidOk.value = '';
 
     try {
-        const result = await placeBid(props.bidUrl, amount);
+        const result = await placeBid(props.bidUrl, increment);
         bidOk.value = result.message;
         setTimeout(() => (bidOk.value = ''), 6000);
     } catch (e) {
@@ -113,16 +113,14 @@ async function sendBid(amount) {
                                 <span>Incremento mínimo</span>
                                 <strong>{{ minIncrementLabel }}</strong>
                             </div>
-                      </div>
+                    </div>
 
-                    <p class="tr-auction-panel__countdown">
+                    <div v-if="state.is_open" class="tr-auction-panel__countdown">
+                        <span class="tr-label">Cierra en</span>
+                        <AuctionCountdown :ends-at="state.ends_at" @finished="loadState" />
+                    </div>
 
-                        <template v-if="state.is_open">
-                            Cierra en <AuctionCountdown :ends-at="state.ends_at" @finished="loadState" />
-                        </template>
-
-                        <template v-else>Subasta cerrada</template>
-                    </p>
+                    <p v-else class="tr-auction-panel__countdown">Subasta cerrada</p>
 
                     <!-- EL resultado FINAL: que solo se muestra cuando la subasta ya cerró -->
                     <template v-if="!state.is_open">
@@ -137,8 +135,11 @@ async function sendBid(amount) {
 
                         <p v-else class="tr-auction-panel__notice">
                             La subasta terminó sin pujas.
-                         </p>
-                          
+                        </p>
+                        
+                        <div v-if="user && user.id === state.winner_id" class="tr-auction-panel__form">
+                            <button type="button" class="btn btn-accent btn-lg w-100">Realizar pago</button>
+                        </div> 
                     </template>
 
                     <div v-if="state.is_open" class="tr-auction-panel__form">
@@ -152,8 +153,8 @@ async function sendBid(amount) {
 
                         <BidForm
                             v-else
-                            :minimum="state.minimum_next_bid"
-                            :minimum-label="state.minimum_next_bid_label"
+                            :min-increment="state.min_increment"
+                            :min-increment-label="state.min_increment_label"
                             :error="bidError"
                             :sending="sending"
                             @submit="sendBid"

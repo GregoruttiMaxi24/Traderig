@@ -1,4 +1,4 @@
- @extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Catálogo de componentes')
 
@@ -32,14 +32,8 @@
                             <i class="bi bi-search" aria-hidden="true"></i>
                         </span>
 
-                        <input
-                            type="search"
-                            name="q"
-                            id="q"
-                            class="form-control"
-                            placeholder="Ej. placa de video, Ryzen, Kingston..."
-                            value="{{ request('q') }}"
-                        >
+                        <input type="search" name="q" id="q" class="form-control"
+                            placeholder="Ej. placa de video, Ryzen, Kingston..." value="{{ request('q') }}">
 
                         <button type="submit" class="btn btn-primary">
                             Buscar
@@ -61,10 +55,7 @@
                         <select name="category_id" id="category_id" class="form-select">
                             <option value="">Todas las categorías</option>
                             @foreach ($categories as $category)
-                                <option
-                                    value="{{ $category->id }}"
-                                    @selected(request('category_id') == $category->id)
-                                >
+                                <option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>
                                     {{ $category->name }}
                                 </option>
                             @endforeach
@@ -95,6 +86,7 @@
                         </select>
                     </div>
 
+
                     <div class="col-md-6 col-lg-3">
                         <label for="sort" class="form-label">Ordenar por</label>
                         <select name="sort" id="sort" class="form-select">
@@ -110,30 +102,25 @@
                         </select>
                     </div>
 
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label for="min_price" class="form-label">Precio mínimo</label>
-                        <input
-                            type="number"
-                            name="min_price"
-                            id="min_price"
-                            class="form-control"
-                            min="0"
-                            placeholder="Desde"
-                            value="{{ request('min_price') }}"
-                        >
+                        <input type="number" name="min_price" id="min_price" class="form-control" min="0"
+                            placeholder="Desde" value="{{ request('min_price') }}">
                     </div>
 
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label for="max_price" class="form-label">Precio máximo</label>
-                        <input
-                            type="number"
-                            name="max_price"
-                            id="max_price"
-                            class="form-control"
-                            min="0"
-                            placeholder="Hasta"
-                            value="{{ request('max_price') }}"
-                        >
+                        <input type="number" name="max_price" id="max_price" class="form-control" min="0"
+                            placeholder="Hasta" value="{{ request('max_price') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="accepts_trade" class="form-label">Intercambios</label>
+                        <select name="accepts_trade" id="accepts_trade" class="form-select">
+                            <option value="">Todas las publicaciones</option>
+                            <option value="1" @selected(request('accepts_trade') == '1')>
+                                Aceptan intercambios
+                            </option>
+                        </select>
                     </div>
                 </div>
 

@@ -28,79 +28,84 @@ class ListingController extends Controller
 
     public function index(Request $request): View
     {
-    $filters = $request->validate([
-        'q' => ['nullable', 'string', 'max:100'],
-        'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-        'category' => ['nullable', 'string', 'exists:categories,slug'],
-        'type' => ['nullable', Rule::in(array_keys(Listing::TYPES))],
-        'condition' => ['nullable', Rule::in(array_keys(Listing::CONDITIONS))],
-        'min_price' => ['nullable', 'integer', 'min:0'],
-        'max_price' => ['nullable', 'integer', 'min:0'],
-        'sort' => ['nullable', Rule::in(['recent', 'price_asc', 'price_desc'])],
-    ]);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category' => ['nullable', 'string', 'exists:categories,slug'],
+            'type' => ['nullable', Rule::in(array_keys(Listing::TYPES))],
+            'condition' => ['nullable', Rule::in(array_keys(Listing::CONDITIONS))],
+            'min_price' => ['nullable', 'integer', 'min:0'],
+            'max_price' => ['nullable', 'integer', 'min:0'],
+            'sort' => ['nullable', Rule::in(['recent', 'price_asc', 'price_desc'])],
+            'accepts_trade' => ['nullable', 'boolean'],
+        ]);
 
-    $query = Listing::query()
-        ->active()
-        ->with(['user', 'category', 'mainPhoto']);
+        $query = Listing::query()
+            ->active()
+            ->with(['user', 'category', 'mainPhoto']);
 
-    // Buscar por nombre, marca o descripción.
-    if (! empty($filters['q'])) {
-        $search = $filters['q'];
+        // Buscar por nombre, marca o descripción.
+        if (! empty($filters['q'])) {
+            $search = $filters['q'];
 
-        $query->where(function ($q) use ($search) {
-            $q->where('title', 'like', '%' . $search . '%')
-                ->orWhere('brand', 'like', '%' . $search . '%')
-                ->orWhere('description', 'like', '%' . $search . '%');
-        });
-    }
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', '%' . $search . '%')
+                    ->orWhere('brand', 'like', '%' . $search . '%')
+                    ->orWhere('description', 'like', '%' . $search . '%');
+            });
+        }
 
-    // Filtrar por categoría.
-    if (! empty($filters['category_id'])) {
-        $query->where('category_id', $filters['category_id']);
-    }
-    if (! empty($filters['category'])) {
-    $category = Category::where('slug', $filters['category'])->first();
+        // Filtrar por categoría.
+        if (! empty($filters['category_id'])) {
+            $query->where('category_id', $filters['category_id']);
+        }
+        if (! empty($filters['category'])) {
+            $category = Category::where('slug', $filters['category'])->first();
 
-    $query->where('category_id', $category->id);
-    }
-    // Filtrar por tipo de publicación.
-    if (! empty($filters['type'])) {
-        $query->where('type', $filters['type']);
-    }
+            $query->where('category_id', $category->id);
+        }
+        // Filtrar por tipo de publicación.
+        if (! empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+        // Filtrar publicaciones que aceptan intercambios.
+        if (isset($filters['accepts_trade']) && $filters['accepts_trade']) {
+            $query->where('accepts_trade', true);
+        }
 
-    // Filtrar por estado del componente.
-    if (! empty($filters['condition'])) {
-        $query->where('condition', $filters['condition']);
-    }
+        // Filtrar por estado del componente.
+        if (! empty($filters['condition'])) {
+            $query->where('condition', $filters['condition']);
+        }
 
-    // Filtrar por precio mínimo y máximo.
-    if (isset($filters['min_price'])) {
-        $query->where('price', '>=', $filters['min_price']);
-    }
+        // Filtrar por precio mínimo y máximo.
+        if (isset($filters['min_price'])) {
+            $query->where('price', '>=', $filters['min_price']);
+        }
 
-    if (isset($filters['max_price'])) {
-        $query->where('price', '<=', $filters['max_price']);
-    }
+        if (isset($filters['max_price'])) {
+            $query->where('price', '<=', $filters['max_price']);
+        }
 
-    // Ordenar los resultados.
-    switch ($filters['sort'] ?? 'recent') {
-        case 'price_asc':
-            $query->orderBy('price', 'asc');
-            break;
+        // Ordenar los resultados.
+        switch ($filters['sort'] ?? 'recent') {
+            case 'price_asc':
+                $query->orderBy('price', 'asc');
+                break;
 
-        case 'price_desc':
-            $query->orderBy('price', 'desc');
-            break;
+            case 'price_desc':
+                $query->orderBy('price', 'desc');
+                break;
 
-        default:
-            $query->latest();
-            break;
-    }
+            default:
+                $query->latest();
+                break;
+        }
 
-    $listings = $query->paginate(12)->withQueryString();
-    $categories = Category::query()->orderBy('name')->get();
+        $listings = $query->paginate(12)->withQueryString();
+        $categories = Category::query()->orderBy('name')->get();
 
-    return view('listings.index', compact('listings', 'categories'));
+        return view('listings.index', compact('listings', 'categories'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -157,7 +162,7 @@ class ListingController extends Controller
             'city',
         ]);
         $listingAttributes['specifications'] = array_map(
-            static fn (array $specification): array => [
+            static fn(array $specification): array => [
                 'name' => trim($specification['name']),
                 'value' => trim($specification['value']),
             ],
@@ -222,7 +227,7 @@ class ListingController extends Controller
 
         $listing->load(['category', 'user', 'photos', 'mainPhoto', 'auction']);
 
-     //solo las publicaciones de tipo subasta tienen subasta.
+        //solo las publicaciones de tipo subasta tienen subasta.
         if ($listing->auction !== null) {
             $listing->auction->closeIfExpired();
             $listing->auction->loadCount('bids');
@@ -254,7 +259,7 @@ class ListingController extends Controller
      * Muestra el formulario de edición de una publicación propia del usuario que la creó
      * 
      */
- 
+
     public function edit(Request $request, Listing $listing)
     {
         $this->authorizeOwnerOrAdmin($request, $listing);
@@ -310,25 +315,25 @@ class ListingController extends Controller
             $rules['price'] = ['required', 'numeric', 'min:1'];
         }
 
-            $request->validate($rules, [
-                'title.required' => 'El nombre del componente es obligatorio.',
-                'title.min' => 'El nombre debe tener al menos 3 caracteres.',
-                'title.max' => 'El nombre puede tener hasta 150 caracteres.',
-                'description.required' => 'La descripción es obligatoria.',
-                'category_id.required' => 'Elegí una categoría.',
-                'category_id.exists' => 'La categoría elegida no es válida.',
-                'condition.required' => 'Elegí el estado del componente.',
-                'brand.max' => 'La marca puede tener hasta 80 caracteres.',
-                'city.max' => 'La ciudad puede tener hasta 100 caracteres.',
-                'specifications.required' => 'Agregá al menos una especificación del componente.',
-                'specifications.max' => 'Podés agregar hasta 10 especificaciones.',
-                'specifications.*.name.required' => 'Indicá el nombre de cada especificación.',
-                'specifications.*.value.required' => 'Indicá el valor de cada especificación.',
-                'photos.*.image' => 'Cada archivo debe ser una imagen de tipo jpg, png.',
-                'price.required' => 'El precio es obligatorio.',
-                'price.numeric' => 'El precio debe ser un valor numérico.',
-                'price.min' => 'El precio debe ser mayor a 0.',
-            ]);
+        $request->validate($rules, [
+            'title.required' => 'El nombre del componente es obligatorio.',
+            'title.min' => 'El nombre debe tener al menos 3 caracteres.',
+            'title.max' => 'El nombre puede tener hasta 150 caracteres.',
+            'description.required' => 'La descripción es obligatoria.',
+            'category_id.required' => 'Elegí una categoría.',
+            'category_id.exists' => 'La categoría elegida no es válida.',
+            'condition.required' => 'Elegí el estado del componente.',
+            'brand.max' => 'La marca puede tener hasta 80 caracteres.',
+            'city.max' => 'La ciudad puede tener hasta 100 caracteres.',
+            'specifications.required' => 'Agregá al menos una especificación del componente.',
+            'specifications.max' => 'Podés agregar hasta 10 especificaciones.',
+            'specifications.*.name.required' => 'Indicá el nombre de cada especificación.',
+            'specifications.*.value.required' => 'Indicá el valor de cada especificación.',
+            'photos.*.image' => 'Cada archivo debe ser una imagen de tipo jpg, png.',
+            'price.required' => 'El precio es obligatorio.',
+            'price.numeric' => 'El precio debe ser un valor numérico.',
+            'price.min' => 'El precio debe ser mayor a 0.',
+        ]);
 
         if (! array_key_exists($request->input('condition'), Listing::CONDITIONS)) {
             return back()->withInput()->with('error', 'El estado elegido no es válido.');
@@ -346,7 +351,7 @@ class ListingController extends Controller
         }
 
 
-         $newPhotos = [];
+        $newPhotos = [];
 
 
 
@@ -364,18 +369,18 @@ class ListingController extends Controller
             return back()->withInput()->with('error', 'Una publicación puede tener hasta 5 fotos.');
         }
 
-            $data = $request->only([
-                'category_id',
-                'title',
-                'description',
-                'brand',
-                'seller_notes',
-                'condition',
-                'city',
-                'specifications',
-            ]);
+        $data = $request->only([
+            'category_id',
+            'title',
+            'description',
+            'brand',
+            'seller_notes',
+            'condition',
+            'city',
+            'specifications',
+        ]);
 
-         $data['accepts_trade'] = $request->has('accepts_trade');
+        $data['accepts_trade'] = $request->has('accepts_trade');
 
         if ($listing->type === 'sale') {
             $data['price'] = (int) $request->input('price');
@@ -439,95 +444,95 @@ class ListingController extends Controller
 
 
 
-        /**
-        * Mostrar la página de confirmación para eliminar una publicación propia.
-        */
-        public function delete(Request $request, Listing $listing)
-        {
-            $this->authorizeOwnerOrAdmin($request, $listing);
+    /**
+     * Mostrar la página de confirmación para eliminar una publicación propia.
+     */
+    public function delete(Request $request, Listing $listing)
+    {
+        $this->authorizeOwnerOrAdmin($request, $listing);
 
-            $bidsCount = 0; //los datos que se pierden al eliminar se muestran en la confirmación
+        $bidsCount = 0; //los datos que se pierden al eliminar se muestran en la confirmación
 
-            if ($listing->auction !== null) {
-                $bidsCount = $listing->auction->bids()->count();
-            }
-
-            return view('listings.delete', [
-                'listing' => $listing,
-                'bidsCount' => $bidsCount,
-                'offersCount' => $listing->tradeOffers()->count(),
-                'chatsCount' => Conversation::where('listing_id', $listing->id)->count(),
-                'backRoute' => $this->backRoute($request, $listing),
-            ]);
+        if ($listing->auction !== null) {
+            $bidsCount = $listing->auction->bids()->count();
         }
 
-        /**
-         * El usuario elimina su publicación.
-         *
-         * En una transacción borra los mensajes y las conversaciones de la publicación
-         * y después la publicación; si todo salió bien, borra sus fotos del disco.
-         * 
-         */
-        public function destroy(Request $request, Listing $listing)
-        {
-            $this->authorizeOwnerOrAdmin($request, $listing);
+        return view('listings.delete', [
+            'listing' => $listing,
+            'bidsCount' => $bidsCount,
+            'offersCount' => $listing->tradeOffers()->count(),
+            'chatsCount' => Conversation::where('listing_id', $listing->id)->count(),
+            'backRoute' => $this->backRoute($request, $listing),
+        ]);
+    }
 
-            $backRoute = $this->backRoute($request, $listing);
+    /**
+     * El usuario elimina su publicación.
+     *
+     * En una transacción borra los mensajes y las conversaciones de la publicación
+     * y después la publicación; si todo salió bien, borra sus fotos del disco.
+     * 
+     */
+    public function destroy(Request $request, Listing $listing)
+    {
+        $this->authorizeOwnerOrAdmin($request, $listing);
 
-            $paths = [];  // la ruta de las fotos guardadas antes de borrar los registros
+        $backRoute = $this->backRoute($request, $listing);
 
-            foreach ($listing->photos as $photo) {
-                $paths[] = $photo->path;
-            }
+        $paths = [];  // la ruta de las fotos guardadas antes de borrar los registros
 
-            try {
-                DB::transaction(function () use ($listing) {
-                    $conversations = Conversation::where('listing_id', $listing->id)->get();
+        foreach ($listing->photos as $photo) {
+            $paths[] = $photo->path;
+        }
 
-                    foreach ($conversations as $conversation) {
-                        $conversation->messages()->delete();
-                        $conversation->delete();
-                    }
+        try {
+            DB::transaction(function () use ($listing) {
+                $conversations = Conversation::where('listing_id', $listing->id)->get();
 
-                    $listing->delete();
-                });
-
-                foreach ($paths as $path) {
-                    if (Storage::disk('public')->exists($path)) {
-                        Storage::disk('public')->delete($path);
-                    }
+                foreach ($conversations as $conversation) {
+                    $conversation->messages()->delete();
+                    $conversation->delete();
                 }
 
-                return redirect()->route($backRoute)
-                    ->with('success', 'La publicación ' . $listing->title . ' se eliminó con éxito.');
-            } catch (Throwable $th) {
-                return redirect()->route($backRoute)
-                    ->with('error', 'Error. La publicación no se pudo eliminar.');
-            }
-        }
+                $listing->delete();
+            });
 
-        /**
-        * Corta con error 403 si el usuario no es el dueño de la publicación ni administrador.
-        */
-        private function authorizeOwnerOrAdmin(Request $request, Listing $listing)
-        {
-            $user = $request->user();
-
-            abort_unless($listing->user_id === $user->id || $user->isAdmin(), 403);
-        }
-
-        /**
-         * Devuelve el nombre de la ruta a la que se vuelve después de eliminar o cancelar:
-         * el listado del administrador si la publicación es de otra persona, o "Mis publicaciones".
-         */
-        private function backRoute(Request $request, Listing $listing)
-        {
-            $user = $request->user();
-
-            if ($user->isAdmin() && $listing->user_id !== $user->id) {
-                return 'admin.listings.index';
+            foreach ($paths as $path) {
+                if (Storage::disk('public')->exists($path)) {
+                    Storage::disk('public')->delete($path);
+                }
             }
 
-            return 'listings.mine';
+            return redirect()->route($backRoute)
+                ->with('success', 'La publicación ' . $listing->title . ' se eliminó con éxito.');
+        } catch (Throwable $th) {
+            return redirect()->route($backRoute)
+                ->with('error', 'Error. La publicación no se pudo eliminar.');
         }
+    }
+
+    /**
+     * Corta con error 403 si el usuario no es el dueño de la publicación ni administrador.
+     */
+    private function authorizeOwnerOrAdmin(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+
+        abort_unless($listing->user_id === $user->id || $user->isAdmin(), 403);
+    }
+
+    /**
+     * Devuelve el nombre de la ruta a la que se vuelve después de eliminar o cancelar:
+     * el listado del administrador si la publicación es de otra persona, o "Mis publicaciones".
+     */
+    private function backRoute(Request $request, Listing $listing)
+    {
+        $user = $request->user();
+
+        if ($user->isAdmin() && $listing->user_id !== $user->id) {
+            return 'admin.listings.index';
+        }
+
+        return 'listings.mine';
+    }
 }
